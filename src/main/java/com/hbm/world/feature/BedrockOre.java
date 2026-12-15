@@ -13,7 +13,7 @@ import com.hbm.inventory.fluid.Fluids;
 import com.hbm.items.ModItems;
 import com.hbm.items.special.ItemBedrockFormationBase;
 import com.hbm.items.special.ItemBedrockOre.EnumBedrockOre;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
+import com.hbm.items.special.ItemBedrockOreProduct.BedrockOreType;
 import com.hbm.util.WeightedRandomGeneric;
 
 import net.minecraft.block.Block;

@@ -26,9 +26,8 @@ import com.hbm.items.ItemEnums.EnumCokeType;
 import com.hbm.items.ItemEnums.EnumTarType;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemFluidIcon;
-import com.hbm.items.special.ItemBedrockOreNew;
-import com.hbm.items.special.ItemBedrockOreNew.ProcessingGrade;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
+import com.hbm.items.special.ItemBedrockOreProduct.ProcessingGrade;
+import com.hbm.items.special.ItemBedrockOreProduct.BedrockOreType;
 
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;

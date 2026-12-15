@@ -3,7 +3,7 @@ package com.hbm.items.tool;
 import com.hbm.items.special.ItemBedrockFormationBase;
 import com.hbm.inventory.FluidStack;
 
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
+import com.hbm.items.special.ItemBedrockOreProduct.BedrockOreType;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.util.ChatBuilder;
@@ -24,7 +24,7 @@ public class ItemOreDensityScanner extends Item {
 		if(!(entity instanceof EntityPlayerMP) || world.getTotalWorldTime() % 5 != 0) return;
 
 		EntityPlayerMP player = (EntityPlayerMP) entity;
-		
+
 		double totalLevel = 0D;
 
 		for(BedrockOreType type : BedrockOreType.values()) {
@@ -38,16 +38,16 @@ public class ItemOreDensityScanner extends Item {
 			totalLevel += level;
 		}
 		totalLevel /= BedrockOreType.values().length;
-		
+
 		int tier = BedrockOre.getTier(totalLevel);
 		FluidStack boreFluid = BedrockOre.getBoreFluid(totalLevel);
-		
+
 		ChatBuilder builder = ChatBuilder.start("Tier " + tier).color(EnumChatFormatting.YELLOW);
 		if(boreFluid != null) {
 			builder.next(" - " + boreFluid.fill + "mB ")
 			.nextTranslation(boreFluid.type.getUnlocalizedName());
 		}
-		
+
 		PacketDispatcher.wrapper.sendTo(new PlayerInformPacket(builder.flush(), 777 + BedrockOreType.values().length, 4000), player);
 	}
 

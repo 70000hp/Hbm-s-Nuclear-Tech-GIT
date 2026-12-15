@@ -14,9 +14,8 @@ import com.hbm.inventory.gui.GUIOreSlopper;
 import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemMachineUpgrade.UpgradeType;
 import com.hbm.items.special.ItemBedrockFormationBase;
-import com.hbm.items.special.ItemBedrockOreNew;
-import com.hbm.items.special.ItemBedrockOreNew.ProcessingGrade;
-import com.hbm.items.special.ItemBedrockOreNew.BedrockOreType;
+import com.hbm.items.special.ItemBedrockOreProduct;
+import com.hbm.items.BedrockOreEnums.*;
 import com.hbm.lib.Library;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.main.MainRegistry;
@@ -74,7 +73,7 @@ public class TileEntityMachineOreSlopper extends TileEntityMachineBase implement
 	public int delay;
 
 	public FluidTank[] tanks;
-	public double[] ores = new double[BedrockOreType.values().length];
+	public double[] ores = new double[BedrockOreProduct.values().length];
 
 	public UpgradeManagerNT upgradeManager = new UpgradeManagerNT();
 
@@ -131,7 +130,7 @@ public class TileEntityMachineOreSlopper extends TileEntityMachineBase implement
 				while(progress >= 1F && canSlop()) {
 					progress -= 1F;
 
-					for(Tuple.Pair<BedrockOreType, Double> type : formationType.composition) {
+					for(Tuple.Pair<BedrockOreProduct, Double> type : formationType.composition) {
 						ores[type.key.ordinal()] += (ItemBedrockFormationBase.getOreAmount(slots[2], type.key) * (1D + efficiency * 0.1));
 					}
 
@@ -163,8 +162,8 @@ public class TileEntityMachineOreSlopper extends TileEntityMachineBase implement
 				this.progress = 0;
 			}
 
-			for(Tuple.Pair<BedrockOreType, Double> type : formationType.composition) {
-				ItemStack output = ItemBedrockOreNew.make(ProcessingGrade.BASE, type);
+			for(Tuple.Pair<BedrockOreProduct, Double> type : formationType.composition) {
+				ItemStack output = ItemBedrockOreProduct.make(ProcessingGrade.BASE, type);
 				outer: while(ores[type.key.ordinal()] >= 1) {
 					for(int i = 3; i <= 8; i++) if(slots[i] != null && slots[i].getItem() == output.getItem() && slots[i].getItemDamage() == output.getItemDamage() && slots[i].stackSize < output.getMaxStackSize()) {
 						slots[i].stackSize++; ores[type.key.ordinal()] -= 1F; continue outer;
