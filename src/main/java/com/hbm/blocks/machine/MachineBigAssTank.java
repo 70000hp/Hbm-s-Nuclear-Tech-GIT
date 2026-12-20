@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.hbm.blocks.BlockDummyable;
 import com.hbm.blocks.IPersistentInfoProvider;
+import com.hbm.blocks.ITooltipProvider;
 import com.hbm.handler.MultiblockHandlerXR;
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
@@ -28,7 +29,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
-public class MachineBigAssTank extends BlockDummyable implements IPersistentInfoProvider {
+public class MachineBigAssTank extends BlockDummyable implements ITooltipProvider, IPersistentInfoProvider {
 
 	public MachineBigAssTank() {
 		super(Material.iron);
@@ -56,19 +57,27 @@ public class MachineBigAssTank extends BlockDummyable implements IPersistentInfo
 		};
 	}
 	@Override
+	public int[][] getAllPorts(ForgeDirection dir) {
+		return rotatePorts(new int[][] {
+			{0, 0, 6, ForgeDirection.SOUTH.ordinal()},
+			{0, 0, -6, ForgeDirection.NORTH.ordinal()}
+		}, dir);
+	}
+	@Override
 	public void fillSpace(World world, int x, int y, int z, ForgeDirection dir, int o) {
 		super.fillSpace(world, x, y, z, dir, o);
-		x += dir.offsetX * o;
-		z += dir.offsetZ * o;
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {4, 0, 5, -4, 2, 2}, this, dir);
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {4, 0, -4, 5, 2, 2}, this, dir);
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {4, 0, 2, 2, 5, -4}, this, dir);
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {4, 0, 2, 2, -4, 5}, this, dir);
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {3, 0, 6, -5, 0, 0}, this, dir);
-		MultiblockHandlerXR.fillSpace(world, x, y, z, new int[] {3, 0, -5, 6, 0, 0}, this, dir);
+		int cx = x + dir.offsetX * o;
+		int cz = z + dir.offsetZ * o;
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {4, 0, 5, -4, 2, 2}, this, dir);
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {4, 0, -4, 5, 2, 2}, this, dir);
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {4, 0, 2, 2, 5, -4}, this, dir);
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {4, 0, 2, 2, -4, 5}, this, dir);
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {3, 0, 6, -5, 0, 0}, this, dir);
+		MultiblockHandlerXR.fillSpace(world, cx, y, cz, new int[] {3, 0, -5, 6, 0, 0}, this, dir);
 
-		this.makeExtra(world, x + dir.offsetX * 6, y, z + dir.offsetZ * o);
-		this.makeExtra(world, x - dir.offsetX * 6, y, z - dir.offsetZ * o);
+		for(int[] offset : getAllPorts(dir)) {
+			this.makeExtra(world, x + offset[0], y + offset[1], z + offset[2]);
+		}
 	}
 
 	@Override
@@ -149,5 +158,13 @@ public class MachineBigAssTank extends BlockDummyable implements IPersistentInfo
 		FluidTank tank = new FluidTank(Fluids.NONE, 0);
 		tank.readFromNBT(persistentTag, "tank");
 		list.add(EnumChatFormatting.YELLOW + "" + tank.getFill() + "/" + tank.getMaxFill() + "mB " + tank.getTankType().getLocalizedName());
+	}
+
+	@Override
+	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean ext) {
+		list.add(EnumChatFormatting.AQUA + "Capacity: 16,000,000mB");
+		list.add(EnumChatFormatting.GREEN + "Can store hot fluids");
+		list.add(EnumChatFormatting.GREEN + "Can store highly corrosive fluids");
+		list.add(EnumChatFormatting.YELLOW + "Cannot store antimatter");
 	}
 }

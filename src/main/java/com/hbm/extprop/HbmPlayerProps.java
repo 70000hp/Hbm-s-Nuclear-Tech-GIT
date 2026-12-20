@@ -4,6 +4,8 @@ import com.hbm.entity.train.EntityRailCarBase;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.handler.HbmKeybinds.EnumKeybind;
 import com.hbm.items.armor.ItemModShield;
+import com.hbm.items.armor.jetpack.JetpackModular;
+import com.hbm.items.armor.jetpack.JetpackModular.JetpackMode;
 import com.hbm.main.MainRegistry;
 import com.hbm.packet.PacketDispatcher;
 import com.hbm.packet.toclient.PlayerInformPacket;
@@ -53,12 +55,27 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 
 	/** Latnern repair/destroy count */
 	public int reputation;
+	
+	/** Secret gun globs collected */
+	public int globsCollected = 0;
 
 	/** Hack for allowing ladders on multiblocks */
 	public boolean isOnLadder = false;
 	
 	/** Pulling the pin on a grenade - it's a player prop instead of an NBT trait */
 	public int grenadeDeployment;
+	
+	/** Wings on a modular jetpack, no need to save that */
+	public double wingExtension;
+	public double prevWingExtension;
+	/** Whether jetpack tilting should be active */
+	public boolean wasFlying = false;
+	/** Previous x/y/z motion */
+	public double prevVelocity = 0D;
+	/** Whether jetpack engine was running */
+	public boolean jetpackPowered = false;
+	/** What tilting mode should be used */
+	public JetpackMode lastJetpackMode = null;
 	
 	/** Maskman timer */
 	public int maskManTimer = 0;
@@ -133,6 +150,13 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 					if(player.ridingEntity != null && player.ridingEntity instanceof EntityRailCarBase && player.ridingEntity instanceof IGUIProvider) {
 						FMLNetworkHandler.openGui(player, MainRegistry.instance, 0, player.worldObj, player.ridingEntity.getEntityId(), 0, 0);
 					}
+				}
+			}
+
+			if(key == EnumKeybind.CYCLE_JETPACK) {
+
+				if(!player.worldObj.isRemote) {
+					JetpackModular.onCycleKeybind((EntityPlayerMP) player);
 				}
 			}
 		}
@@ -230,6 +254,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 		props.setInteger("reputation", reputation);
 		props.setBoolean("isOnLadder", isOnLadder);
 		props.setInteger("maskManTimer", maskManTimer);
+		props.setInteger("globsCollected", globsCollected);
 
 		nbt.setTag("HbmPlayerProps", props);
 	}
@@ -249,6 +274,7 @@ public class HbmPlayerProps implements IExtendedEntityProperties {
 			this.reputation = props.getInteger("reputation");
 			this.isOnLadder = props.getBoolean("isOnLadder");
 			this.maskManTimer = props.getInteger("maskManTimer");
+			this.globsCollected = props.getInteger("globsCollected");
 		}
 	}
 }

@@ -6,10 +6,12 @@ import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteRayScan;
 import com.hbm.saveddata.satellites.SatelliteRayScan.RayEvent;
 import com.hbm.tileentity.TileEntityTickingBase;
+import com.hbm.tileentity.network.RTTYSystem;
 
 import api.hbm.redstoneoverradio.IRORInteractive;
 import api.hbm.redstoneoverradio.IRORValueProvider;
 import cpw.mods.fml.common.Optional;
+import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -19,6 +21,7 @@ import li.cil.oc.api.machine.Context;
 import li.cil.oc.api.network.SimpleComponent;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.IChatComponent;
 
 @Optional.InterfaceList({@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "OpenComputers")})
 public class TileEntityMachineSatLink extends TileEntityTickingBase implements IRORValueProvider, IRORInteractive, SimpleComponent, CompatHandler.OCComponent {
@@ -37,6 +40,8 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 	public static final float INACTIVE_ROT = 0F;
 	public static final float INACTIVE_LIFT = -85F;
 
+	public IChatComponent[] info = new IChatComponent[0];
+
 	@Override
 	public void updateEntity() {
 
@@ -49,6 +54,7 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 				this.connected = dat.isFreqTaken(freq);
 			}
 
+			this.updateInfo(connected);
 			this.networkPackNT(150);
 
 		} else {
@@ -69,11 +75,32 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 		}
 	}
 
+	protected void updateInfo(boolean canConnect) {
+
+		if(!canConnect) {
+			if(this.info.length > 0) this.info = new IChatComponent[0];
+			return;
+		}
+
+		SatelliteSavedData dat = SatelliteSavedData.getData(worldObj);
+		SatelliteBase sat = dat.getSatFromFreq(freq);
+
+		if(sat != null) {
+			this.info = sat.getInfo(worldObj);
+		}
+	}
+
 	@Override
 	public void serialize(ByteBuf buf) {
 		super.serialize(buf);
 		buf.writeBoolean(connected);
 		buf.writeInt(freq);
+
+		buf.writeInt(info.length);
+
+		for(int i = 0; i < info.length; i++) {
+			ByteBufUtils.writeUTF8String(buf, IChatComponent.Serializer.func_150696_a(info[i]));
+		}
 	}
 
 	@Override
@@ -81,6 +108,13 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 		super.deserialize(buf);
 		this.connected = buf.readBoolean();
 		this.freq = buf.readInt();
+
+		int length = buf.readInt();
+		if(this.info.length != length) this.info = new IChatComponent[length];
+
+		for(int i = 0; i < info.length; i++) {
+			info[i] = IChatComponent.Serializer.func_150699_a(ByteBufUtils.readUTF8String(buf));
+		}
 	}
 
 	@Override
@@ -126,20 +160,31 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 				PREFIX_VALUE + "connected",
 				PREFIX_VALUE + "freq",
 				PREFIX_VALUE + "rx",
+				PREFIX_VALUE + "type",
 				PREFIX_FUNCTION + "setfreq" + NAME_SEPARATOR + "freq",
-				PREFIX_FUNCTION + "tx" + NAME_SEPARATOR + "payload"
+				PREFIX_FUNCTION + "tx" + NAME_SEPARATOR + "payload",
+				PREFIX_FUNCTION + "txrx" + NAME_SEPARATOR + "return freq" + PARAM_SEPARATOR + "payload"
 		};
 	}
 
 	@Override
 	public String provideRORValue(String name) {
 
-		if(name.equals(PREFIX_VALUE + connected)) {
+		if(name.equals(PREFIX_VALUE + "connected")) {
 			return this.connected ? "TRUE" : "FALSE";
 		}
 
 		if(name.equals(PREFIX_VALUE + "freq")) {
 			return "" + this.freq;
+		}
+
+		if(name.equals(PREFIX_VALUE + "type")) {
+			SatelliteSavedData dat = SatelliteSavedData.getData(worldObj);
+			SatelliteBase sat = dat.getSatFromFreq(this.freq);
+			if(sat != null) {
+				return sat.getType();
+			}
+			return "";
 		}
 
 		if(name.equals(PREFIX_VALUE + "rx")) {
@@ -161,12 +206,30 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 			this.markChanged();
 		}
 
-		if(name.equals(PREFIX_FUNCTION + "tx")) {
+		if(name.equals(PREFIX_FUNCTION + "tx") && params.length > 0) {
 			SatelliteSavedData dat = SatelliteSavedData.getData(worldObj);
 			SatelliteBase sat = dat.getSatFromFreq(this.freq);
 			String[] cmd = String.join(IRORInteractive.PARAM_SEPARATOR, params).split(" ");
 			if(sat != null) {
 				sat.onCommand(worldObj, cmd);
+				dat.markDirty();
+			}
+			SatelliteRayScan.reportEvent(worldObj, xCoord, yCoord, zCoord, RayEvent.INFO_RADIO, 300);
+			this.markChanged();
+		}
+		
+		if(name.equals(PREFIX_FUNCTION + "txrx") && params.length > 1) {
+			SatelliteSavedData dat = SatelliteSavedData.getData(worldObj);
+			SatelliteBase sat = dat.getSatFromFreq(this.freq);
+			
+			String[] args = new String[params.length - 1];
+			System.arraycopy(params, 1, args, 0, args.length);
+			String[] cmd = String.join(IRORInteractive.PARAM_SEPARATOR, args).split(" ");
+			
+			if(sat != null) {
+				sat.onCommand(worldObj, cmd);
+				RTTYSystem.broadcast(worldObj, params[0], sat.tx);
+				dat.markDirty();
 			}
 			SatelliteRayScan.reportEvent(worldObj, xCoord, yCoord, zCoord, RayEvent.INFO_RADIO, 300);
 			this.markChanged();
@@ -201,6 +264,12 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 		return new Object[] { freq };
 	}
 
+	@Callback(direct = true, doc = "function():string -- Gets satellite type")
+	@Optional.Method(modid = "OpenComputers")
+	public Object[] getType(Context context, Arguments args) {
+		return new Object[] { provideRORValue(PREFIX_VALUE + "type") };
+	}
+
 	@Callback(direct = true, limit = 4, doc = "function(command: string) -- Transmits a command to the satellite")
 	@Optional.Method(modid = "OpenComputers")
 	public Object[] send(Context context, Arguments args) {
@@ -222,6 +291,7 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 			"isConnected",
 			"setFreq",
 			"getFreq",
+			"getType",
 			"send",
 			"read"
 		};
@@ -237,6 +307,8 @@ public class TileEntityMachineSatLink extends TileEntityTickingBase implements I
 				return setFreq(context, args);
 			case ("getFreq"):
 				return getFreq(context, args);
+			case ("getType"):
+				return getType(context, args);
 			case ("send"):
 				return send(context, args);
 			case ("read"):

@@ -3,8 +3,11 @@ package com.hbm.blocks.generic;
 import java.util.List;
 import java.util.Random;
 
+import org.apache.logging.log4j.Level;
+
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockPedestal.TileEntityPedestal;
+import com.hbm.config.GeneralConfig;
 import com.hbm.itempool.ItemPool;
 import com.hbm.itempool.ItemPoolsRedRoom;
 import com.hbm.items.ModItems;
@@ -89,6 +92,10 @@ public class BlockRedBrickKeyhole extends Block {
 				ItemModDoor.placeDoorBlock(world, x, y - 1, z, b, ModBlocks.door_red);
 				world.playSoundAtEntity(player, "hbm:block.lockOpen", 1.0F, 1.0F);
 				player.triggerAchievement(MainRegistry.achRedRoom);
+
+				if(GeneralConfig.enableExtendedLogging)
+					MainRegistry.logger.log(Level.INFO, "[BLACK ROOM] Opened black room at " + x + " / " + y + " / " + z + " by " + player.getDisplayName() + "!");
+				
 				return true;
 			}
 		}
@@ -151,6 +158,8 @@ public class BlockRedBrickKeyhole extends Block {
 		//Clear dropped items
 		List<EntityItem> items = world.getEntitiesWithinAABB(EntityItem.class, AxisAlignedBB.getBoundingBox(x + 0.5, y, z + 0.5, x + 0.5, y + height, z + 0.5).expand(size / 2D, 0, size / 2D));
 		for(EntityItem item : items) item.setDead();
+		
+		if(y >= 15) world.setBlock(x - width * dir.offsetX, y + 2, z - width * dir.offsetZ, ModBlocks.brick_red, 15, 3);
 	}
 	
 	public static void spawnPedestalItem(World world, int x, int y, int z, WeightedRandomChestContent[] pool) {

@@ -15,6 +15,7 @@ import com.hbm.inventory.RecipesCommon.OreDictStack;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.recipes.loader.GenericRecipe;
 import com.hbm.inventory.recipes.loader.GenericRecipes;
+import com.hbm.items.ItemEnums.EnumBacteriaType;
 import com.hbm.items.ItemEnums.EnumFuelAdditive;
 import com.hbm.items.ItemGenericPart.EnumPartType;
 import com.hbm.items.ModItems;
@@ -65,7 +66,7 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		
 		this.register(new GenericRecipe("chem.helium3").setupNamed(25, 2_000).setIcon(ModItems.gas_full, Fluids.HELIUM3.getID())
 				.inputItems(new ComparableStack(ModBlocks.moon_turf, 1))
-				.outputFluids(new FluidStack(Fluids.HELIUM3, 125)));
+				.outputFluids(new FluidStack(Fluids.HELIUM3, 500)));
 		
 		this.register(new GenericRecipe("chem.co2").setup(60, 100)
 				.inputFluids(new FluidStack(Fluids.GAS, 1_000))
@@ -79,6 +80,11 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("chem.cccentrifuge").setup(200, 100)
 				.inputFluids(new FluidStack(Fluids.CHLOROCALCITE_CLEANED, 500), new FluidStack(Fluids.SULFURIC_ACID, 8_000))
 				.outputFluids(new FluidStack(Fluids.POTASSIUM_CHLORIDE, 250), new FluidStack(Fluids.CALCIUM_CHLORIDE, 250)));
+		
+		this.register(new GenericRecipe("chem.ticl4").setup(60, 500)
+				.inputItems(new OreDictStack(ILMENITE.ingot(), 4), new OreDictStack(ANY_COKE.gem()))
+				.inputFluids(new FluidStack(Fluids.CHLORINE, 500))
+				.outputFluids(new FluidStack(Fluids.TITANIUM_TETRACHLORIDE, 4_000)));
 		
 		/// OILS ///
 		this.register(new GenericRecipe("chem.ethanol").setupNamed(50, 100).setIcon(ModItems.canister_full, Fluids.ETHANOL.getID())
@@ -232,6 +238,13 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("chem.kevlar").setup(60, 300)
 				.inputFluids(new FluidStack(Fluids.AROMATICS, 200), new FluidStack(Fluids.NITRIC_ACID, 100), new FluidStack(GeneralConfig.enable528PressurizedRecipes ? Fluids.PHOSGENE : Fluids.CHLORINE, 100))
 				.outputItems(new ItemStack(ModItems.plate_kevlar, 4)));
+
+		this.register(new GenericRecipe("chem.lightconstruction").setupNamed(400, 25_000).outputItems(new ItemStack(ModItems.part_generic, 1, EnumPartType.ALCLAD.ordinal()))
+				.inputItems(new OreDictStack(DURA.plate(), 2))
+				.inputFluids(new FluidStack(Fluids.XYLENE, 1_000), new FluidStack(Fluids.PHOSGENE, 1_000), new FluidStack(Fluids.SOURGAS, 4_000)));
+		this.register(new GenericRecipe("chem.carboncarbon").setupNamed(400, 100_000).outputItems(new ItemStack(ModItems.part_generic, 1, EnumPartType.ALCLAD.ordinal()))
+				.inputItems(new OreDictStack(ANY_COKE.gem(), 8), new OreDictStack(TI.plate(), 1))
+				.inputFluids(new FluidStack(Fluids.HEAVYOIL_VACUUM, 1_000), new FluidStack(Fluids.SYNGAS, 8_000)));
 		
 		this.register(new GenericRecipe("chem.meth").setup(60, 300)
 				.inputItems(new ComparableStack(Items.wheat), new ComparableStack(Items.dye, 2, 3))
@@ -394,6 +407,38 @@ public class ChemicalPlantRecipes extends GenericRecipes<GenericRecipe> {
 		this.register(new GenericRecipe("chem.dhc").setup(400, 500).setIcon(ModItems.fluid_icon, Fluids.DHC.getID())
 				.inputFluids(new FluidStack(Fluids.DEUTERIUM, 500), new FluidStack(Fluids.REFORMGAS, 250), new FluidStack(Fluids.SYNGAS, 250))
 				.outputFluids(new FluidStack(Fluids.DHC, 500)));
+
+		/// BACTERIA ///
+		this.register(new GenericRecipe("chem.agar").setup(100, 250)
+				.inputFluids(new FluidStack(Fluids.SALIENT, 1_000))
+				.inputItems(new ComparableStack(Items.sugar), new ComparableStack(ModItems.powder_sawdust))
+				.outputItems(new ItemStack(ModItems.bacteria, 1, EnumBacteriaType.AGAR.ordinal())));
+		
+		this.register(new GenericRecipe("chem.anthraxrecycling").setupNamed(100, 250)
+				.inputFluids(new FluidStack(Fluids.SALIENT, 250))
+				.inputItems(new ComparableStack(ModItems.bacteria, 4, EnumBacteriaType.ANTHRAX_DEAD))
+				.outputItems(new ItemStack(ModItems.bacteria, 1, EnumBacteriaType.AGAR.ordinal())));
+
+		this.register(new GenericRecipe("chem.growinertanthrax").setupNamed(600, 500)
+				.inputFluids(new FluidStack(Fluids.WATER, 4_000))
+				.inputItems(new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_INERT), new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.AGAR))
+				.outputItems(new ItemStack(ModItems.bacteria, 2, EnumBacteriaType.ANTHRAX_INERT.ordinal())));
+
+		this.register(new GenericRecipe("chem.growmutatedanthrax").setupNamed(600, 500)
+				.inputFluids(new FluidStack(Fluids.WATER, 4_000))
+				.inputItems(new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_MUTATED), new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.AGAR))
+				.outputItems(new ItemStack(ModItems.bacteria, 2, EnumBacteriaType.ANTHRAX_MUTATED.ordinal())));
+
+		this.register(new GenericRecipe("chem.mutateanthrax").setupNamed(600, 2_000)
+				.inputFluids(new FluidStack(Fluids.WATER, 4_000))
+				.inputItems(new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_INERT),
+						new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.AGAR),
+						new OreDictStack(CO60.nugget()))
+				.outputItems(new ChanceOutputMulti(
+						new ChanceOutput(new ItemStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_MUTATED.ordinal()), 1),
+						new ChanceOutput(new ItemStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_DEAD.ordinal()), 79),
+						new ChanceOutput(new ItemStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_INERT.ordinal()), 20)),
+						new ChanceOutput(new ItemStack(ModItems.nuclear_waste_tiny))));
 		
 		/// OSMIRIDIUM ///
 		this.register(new GenericRecipe("chem.osmiridiumdeath").setup(240, 1_000)
