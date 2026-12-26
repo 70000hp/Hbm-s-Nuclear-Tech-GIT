@@ -1,10 +1,13 @@
 package com.hbm.saveddata.satellites;
 
-import com.hbm.main.MainRegistry;
+import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemSatellite.EnumSatType;
 import com.hbm.tileentity.network.RTTYSystem;
 
 import api.hbm.redstoneoverradio.IRORInteractive;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 
@@ -25,11 +28,10 @@ public class SatelliteRelay extends SatelliteBase {
 	@Override public String getType() { return "DIMENSIONAL_RELAY"; }
 	
 	@Override
-	public void onOrbit(World world, double x, double y, double z) {
-		super.onOrbit(world, x, y, z);
-
-		for(Object p : world.playerEntities)
-			((EntityPlayer) p).triggerAchievement(MainRegistry.achFOEQ);
+	public IChatComponent[] getInfo(World world) {
+		return new IChatComponent[] {
+				new ChatComponentTranslation(ModItems.satellite.getUnlocalizedName(new ItemStack(ModItems.satellite, 1, EnumSatType.RELAY.ordinal())) + ".name")
+		};
 	}
 
 	@Override
@@ -46,8 +48,8 @@ public class SatelliteRelay extends SatelliteBase {
 			if(targetWorld != null) {
 				
 				StringBuilder signal = new StringBuilder();
-				for(int i = 1; i < cmd.length; i++) {
-					if(i > 1) signal.append(" ");
+				for(int i = 3; i < cmd.length; i++) {
+					if(i > 3) signal.append(" ");
 					signal.append(cmd[i]);
 				}
 				

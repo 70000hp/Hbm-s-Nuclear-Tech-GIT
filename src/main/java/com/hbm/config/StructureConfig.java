@@ -55,12 +55,18 @@ public class StructureConfig {
 	public static int towerBaseSpawnWeight = 30;
 
 	public static int spireSpawnWeight = 2;
+	public static int altarSpawnWeight = 4;
 	public static int craneSpawnWeight = 20;
 	public static int bunkerSpawnWeight = 6;
 	public static int dishSpawnWeight = 20;
 	public static int featuresSpawnWeight = 50;
 
 	public static int aircraftCarrierSpawnWeight = 3;
+	
+	public static int falloutShelterHouseSpawnWeight = 15;
+	public static int abandonedArcticStationSpawnWeight = 5;
+	public static int militaryBaseSpawnWeight = 1;
+	public static int submarineSpawnWeight = 2;
 
 	// --- Null weights
 	public static int plainsNullWeight = 4;
@@ -121,6 +127,11 @@ public class StructureConfig {
 		towerBaseSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.41_towerBaseSpawnWeight", "Spawn weight for tower base.", 30);
 		waterPumpSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.42_waterPumpSpawnWeight", "Spawn weight for water pump structure.", 15);
 		deadDishSmallSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.43_deadDishSmallSpawnWeight", "Spawn weight for dead dish small structure.", 15);
+		falloutShelterHouseSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.44_falloutShelterHouseSpawnWeight", "Spawn weight for fallout shelter house.", 15);
+		abandonedArcticStationSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.45_abandonedArcticStationSpawnWeight", "Spawn weight for abandoned arctic station.", 5);
+		militaryBaseSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.46_militaryBaseSpawnWeight", "Spawn weight for military base.", 1);
+		altarSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.57_altarSpawnWeight", "Spawn weight for altar structure.", 2);
+		submarineSpawnWeight = CommonConfig.createConfigInt(config, CATEGORY_STRUCTURES, "5.49_submarineSpawnWeight", "Spawn weight for submarine.", 2);
 
 
 		structureMinChunks = CommonConfig.setDef(structureMinChunks, 4);

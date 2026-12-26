@@ -3,6 +3,7 @@ package com.hbm.items.weapon.sedna;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 
+import com.hbm.config.RunningConfig.ConfigWrapper;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT.LambdaContext;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.mags.IMagazine;
@@ -56,7 +57,8 @@ public class Receiver {
 	
 	protected int index;
 	protected GunConfig parent;
-	protected float baseDamage_DNA;
+	@Deprecated protected float baseDamage_DNA;
+	protected ConfigWrapper<Float> baseDamageConfig_DNA;
 	protected int delayAfterFire_DNA;
 	protected int delayAfterDryFire_DNA;
 	protected int roundsPerCycle_DNA = 1;
@@ -69,7 +71,6 @@ public class Receiver {
 	protected boolean refireAfterDry_DNA = false;
 	protected boolean doesDryFire_DNA = true;
 	protected boolean doesDryFireAfterAuto_DNA = false;
-	protected boolean ejectOnFire_DNA = true;
 	protected boolean reloadOnEmpty_DNA = false;
 	protected int reloadBeginDuration_DNA;
 	protected int reloadCycleDuration_DNA;
@@ -88,7 +89,7 @@ public class Receiver {
 	protected BiConsumer<ItemStack, LambdaContext> onRecoil_DNA;
 	
 	/* GETTERS */
-	public float getBaseDamage(ItemStack stack) {				return XWeaponModManager.eval(this.baseDamage_DNA, stack, F_BASEDAMAGE, this, parent.index); }
+	public float getBaseDamage(ItemStack stack) {				return XWeaponModManager.eval(this.baseDamage_DNA + (this.baseDamageConfig_DNA != null ? this.baseDamageConfig_DNA.get() : 0), stack, F_BASEDAMAGE, this, parent.index); }
 	public int getDelayAfterFire(ItemStack stack) {				return XWeaponModManager.eval(this.delayAfterFire_DNA, stack, I_DELAYAFTERFIRE, this, parent.index); }
 	public int getDelayAfterDryFire(ItemStack stack) {			return XWeaponModManager.eval(this.delayAfterDryFire_DNA, stack, I_DELAYAFTERDRYFIRE, this, parent.index); }
 	public int getRoundsPerCycle(ItemStack stack) {				return XWeaponModManager.eval(this.roundsPerCycle_DNA, stack, I_ROUNDSPERCYCLE, this, parent.index); }
@@ -101,7 +102,6 @@ public class Receiver {
 	public boolean getRefireAfterDry(ItemStack stack) {			return XWeaponModManager.eval(this.refireAfterDry_DNA, stack, B_REFIREAFTERDRY, this, parent.index); }
 	public boolean getDoesDryFire(ItemStack stack) {			return XWeaponModManager.eval(this.doesDryFire_DNA, stack, B_DOESDRYFIRE, this, parent.index); }
 	public boolean getDoesDryFireAfterAuto(ItemStack stack) {	return XWeaponModManager.eval(this.doesDryFireAfterAuto_DNA, stack, B_DOESDRYFIREAFTERAUTO, this, parent.index); }
-	public boolean getEjectOnFire(ItemStack stack) {			return XWeaponModManager.eval(this.ejectOnFire_DNA, stack, B_EJECTONFIRE, this, parent.index); }
 	public boolean getReloadOnEmpty(ItemStack stack) {			return XWeaponModManager.eval(this.reloadOnEmpty_DNA, stack, B_RELOADONEMPTY, this, parent.index); }
 	public int getReloadBeginDuration(ItemStack stack) {		return XWeaponModManager.eval(this.reloadBeginDuration_DNA, stack, I_RELOADBEGINDURATION, this, parent.index); }
 	public int getReloadCycleDuration(ItemStack stack) {		return XWeaponModManager.eval(this.reloadCycleDuration_DNA, stack, I_RELOADCYCLEDURATION, this, parent.index); }
@@ -121,7 +121,8 @@ public class Receiver {
 	public BiConsumer<ItemStack, LambdaContext> getRecoil(ItemStack stack) {			return XWeaponModManager.eval(this.onRecoil_DNA, stack, CON_ONRECOIL, this, parent.index); }
 
 	/* SETTERS */
-	public Receiver dmg(float dmg) {								this.baseDamage_DNA = dmg;											return this; }
+	@Deprecated public Receiver dmg(float dmg) {					this.baseDamage_DNA = dmg;											return this; }
+	public Receiver dmg(ConfigWrapper<Float> dmg) {					this.baseDamageConfig_DNA = dmg;									return this; }
 	public Receiver delay(int delay) {								this.delayAfterFire_DNA = this.delayAfterDryFire_DNA = delay;		return this; }
 	public Receiver dry(int delay) {								this.delayAfterDryFire_DNA = delay;									return this; }
 	public Receiver rounds(int rounds) {							this.roundsPerCycle_DNA = rounds;									return this; }
@@ -134,7 +135,6 @@ public class Receiver {
 	public Receiver autoAfterDry(boolean auto) {					this.refireAfterDry_DNA = auto;										return this; }
 	public Receiver dryfire(boolean dryfire) {						this.doesDryFire_DNA = dryfire;										return this; }
 	public Receiver dryfireAfterAuto(boolean dryfire) {				this.doesDryFireAfterAuto_DNA = dryfire;							return this; }
-	public Receiver ejectOnFire(boolean eject) {					this.ejectOnFire_DNA = eject;										return this; }
 	public Receiver reloadOnEmpty(boolean reload) {					this.reloadOnEmpty_DNA = reload;									return this; }
 	public Receiver mag(IMagazine magazine) {						this.magazine_DNA = magazine;										return this; }
 	public Receiver offset(double f, double u, double s) {			this.projectileOffset_DNA = Vec3.createVectorHelper(f, u, s); this.projectileOffsetScoped_DNA = Vec3.createVectorHelper(f, u, 0);	return this; }

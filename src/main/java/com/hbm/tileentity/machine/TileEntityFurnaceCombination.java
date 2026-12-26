@@ -13,6 +13,9 @@ import com.hbm.inventory.recipes.CombinationRecipes;
 import com.hbm.tileentity.IFluidCopiable;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.TileEntityMachinePolluting;
+import com.hbm.tileentity.TilePortShapes;
+import com.hbm.tileentity.TilePort.PortDef;
+import com.hbm.util.Tuple.Pair;
 
 import api.hbm.tile.IHeatSource;
 import cpw.mods.fml.relauncher.Side;
@@ -26,7 +29,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.ForgeDirection;
 
 public class TileEntityFurnaceCombination extends TileEntityMachinePolluting implements IFluidStandardTransceiverMK2, IGUIProvider, IFluidCopiable {
 
@@ -46,6 +48,9 @@ public class TileEntityFurnaceCombination extends TileEntityMachinePolluting imp
 		this.input = new FluidTank(Fluids.NONE, 24_000);
 		this.output = new FluidTank(Fluids.NONE, 24_000);
 	}
+	
+	protected PortDef[] cachedPorts;
+	public PortDef[] getPorts() { if(cachedPorts == null) cachedPorts = TilePortShapes.comboven(xCoord, yCoord, zCoord); return cachedPorts; }
 
 	@Override
 	public String getName() {
@@ -56,33 +61,12 @@ public class TileEntityFurnaceCombination extends TileEntityMachinePolluting imp
 	public void updateEntity() {
 
 		if(!worldObj.isRemote) {
+			
+			this.setupFluidPorts(getPorts());
+			this.updatePortFIFO();
+			
 			this.tryPullHeat();
-			input.setType(3, slots);
-
-			if(this.worldObj.getTotalWorldTime() % 20 == 0) {
-				for(int i = 2; i < 6; i++) {
-					ForgeDirection dir = ForgeDirection.getOrientation(i);
-					ForgeDirection rot = dir.getRotation(ForgeDirection.UP);
-
-					for(int y = yCoord; y <= yCoord + 1; y++) {
-						for(int j = -1; j <= 1; j++) {
-							this.trySubscribe(input.getTankType(), worldObj, xCoord + dir.offsetX * 2 + rot.offsetX * j, y, zCoord + dir.offsetZ * 2 + rot.offsetZ * j, dir);
-							if(input.getTankType() != Fluids.NONE)  this.trySubscribe(input.getTankType(), worldObj, xCoord + dir.offsetX * 2 + rot.offsetX * j, y, zCoord + dir.offsetZ * 2 + rot.offsetZ * j, dir);
-
-							if(output.getFill() > 0) this.sendFluid(output, worldObj, xCoord + dir.offsetX * 2 + rot.offsetX * j, y, zCoord + dir.offsetZ * 2 + rot.offsetZ * j, dir);
-							this.sendSmoke(xCoord + dir.offsetX * 2 + rot.offsetX * j, y, zCoord + dir.offsetZ * 2 + rot.offsetZ * j, dir);
-						}
-					}
-				}
-
-				for(int x = xCoord - 1; x <= xCoord + 1; x++) {
-					for(int z = zCoord - 1; z <= zCoord + 1; z++) {
-						if(output.getFill() > 0) this.sendFluid(output, worldObj, x, yCoord + 2, z, ForgeDirection.UP);
-						this.sendSmoke(x, yCoord + 2, z, ForgeDirection.UP);
-					}
-				}
-			}
-
+			
 			this.wasOn = false;
 
 			if(canSmelt()) {
@@ -129,7 +113,7 @@ public class TileEntityFurnaceCombination extends TileEntityMachinePolluting imp
 		input.serialize(buf);
 		output.serialize(buf);
 	}
-
+	
 	@Override
 	public void deserialize(ByteBuf buf) {
 		super.deserialize(buf);
@@ -259,7 +243,8 @@ public class TileEntityFurnaceCombination extends TileEntityMachinePolluting imp
 	@Override
 	public void readFromNBT(NBTTagCompound nbt) {
 		super.readFromNBT(nbt);
-		this.output.readFromNBT(nbt, "tank");
+		this.input.readFromNBT(nbt, "input");
+		this.output.readFromNBT(nbt, "output");
 		this.progress = nbt.getInteger("prog");
 		this.heat = nbt.getInteger("heat");
 	}
@@ -267,7 +252,8 @@ public class TileEntityFurnaceCombination extends TileEntityMachinePolluting imp
 	@Override
 	public void writeToNBT(NBTTagCompound nbt) {
 		super.writeToNBT(nbt);
-		this.output.writeToNBT(nbt, "tank");
+		this.input.writeToNBT(nbt, "input");
+		this.output.writeToNBT(nbt, "output");
 		nbt.setInteger("prog", progress);
 		nbt.setInteger("heat", heat);
 	}

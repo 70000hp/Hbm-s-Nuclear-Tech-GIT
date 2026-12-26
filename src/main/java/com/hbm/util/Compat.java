@@ -40,6 +40,7 @@ public class Compat {
 	public static final String MOD_ANG = "angelica";
 	public static final String MOD_TOR = "Torcherino";
 	public static final String MOD_OC = "OpenComputers";
+	public static final String MOD_SIFT = "sift";
 
 	public static Item tryLoadItem(String domain, String name) {
 		return (Item) Item.itemRegistry.getObject(getReg(domain, name));
@@ -56,12 +57,12 @@ public class Compat {
 	public static ItemStack getPreferredOreOutput(List<ItemStack> oreList) {
 		int lowestPref = -1;
 		ItemStack preferredStack = null;
-		
+
 		for(ItemStack item : oreList) {
 			String modid = ItemStackUtil.getModIdFromItemStack(item);
 			for(int i = 0; i < GeneralConfig.preferredOutputMod.length; i++) {
-				if (modid.equals(GeneralConfig.preferredOutputMod[i])){
-					if (lowestPref<0 || i <lowestPref) {
+				if(modid.equals(GeneralConfig.preferredOutputMod[i])) {
+					if(lowestPref < 0 || i < lowestPref) {
 						preferredStack = item;
 						lowestPref = i;
 					}
@@ -69,7 +70,7 @@ public class Compat {
 				}
 			}
 		}
-		if (preferredStack != null) {
+		if(preferredStack != null) {
 			return preferredStack.copy();
 		}
 		return oreList.get(0).copy();
@@ -256,10 +257,14 @@ public class Compat {
 		}
 		return null;
 	}
+	
+	public static boolean isPositionLoaded(World world, int x, int z) {
+		return world.getChunkProvider().chunkExists(x >> 4, z >> 4);
+	}
 
 	/** A standard implementation of safely grabbing a tile entity without loading chunks, might have more fluff added to it later on. */
 	public static TileEntity getTileStandard(World world, int x, int y, int z) {
-		if(!world.getChunkProvider().chunkExists(x >> 4, z >> 4)) return null;
+		if(!isPositionLoaded(world, x, z)) return null;
 		return world.getTileEntity(x, y, z);
 	}
 	

@@ -12,15 +12,16 @@ import com.hbm.inventory.fluid.tank.FluidTank;
 import com.hbm.inventory.gui.GUIMixer;
 import com.hbm.inventory.recipes.MixerRecipes;
 import com.hbm.inventory.recipes.MixerRecipes.MixerRecipe;
+import com.hbm.items.machine.ItemMachineUpgrade;
 import com.hbm.items.machine.ItemMachineUpgrade.UpgradeType;
 import com.hbm.lib.Library;
 import com.hbm.tileentity.*;
+import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.util.BobMathUtil;
-import com.hbm.util.fauxpointtwelve.DirPos;
 import com.hbm.util.i18n.I18nUtil;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
-import api.hbm.fluid.IFluidStandardTransceiver;
+import api.hbm.fluidmk2.IFluidStandardTransceiverMK2;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
@@ -32,7 +33,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 
-public class TileEntityMachineMixer extends TileEntityMachineBase implements IControlReceiver, IGUIProvider, IEnergyReceiverMK2, IFluidStandardTransceiver, IUpgradeInfoProvider, IFluidCopiable {
+public class TileEntityMachineMixer extends TileEntityMachineBase implements IControlReceiver, IGUIProvider, IEnergyReceiverMK2, IFluidStandardTransceiverMK2, IUpgradeInfoProvider, IFluidCopiable {
 
 	public long power;
 	public static final long maxPower = 10_000;
@@ -57,6 +58,9 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 		this.tanks[1] = new FluidTank(Fluids.NONE, 16_000);
 		this.tanks[2] = new FluidTank(Fluids.NONE, 24_000);
 	}
+	
+	protected PortDef[] cachedPorts;
+	public PortDef[] getPorts() { if(cachedPorts == null) cachedPorts = TilePortShapes.mixer(xCoord, yCoord, zCoord); return cachedPorts; }
 
 	@Override
 	public String getName() {
@@ -67,6 +71,9 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 	public void updateEntity() {
 
 		if(!worldObj.isRemote) {
+
+			this.setupAllPorts(getPorts());
+			this.updatePortPIFIFO();
 
 			this.power = Library.chargeTEFromItems(slots, 0, power, maxPower);
 			tanks[2].setType(2, slots);
@@ -81,12 +88,6 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 			this.consumption += speedLevel * 150;
 			this.consumption -= this.consumption * powerLevel * 0.25;
 			this.consumption *= (overLevel * 3 + 1);
-
-			for(DirPos pos : getConPos()) {
-				this.trySubscribe(worldObj, pos.getX(), pos.getY(), pos.getZ(), pos.getDir());
-				if(tanks[0].getTankType() != Fluids.NONE) this.trySubscribe(tanks[0].getTankType(), worldObj, pos.getX(), pos.getY(), pos.getZ(), pos.getDir());
-				if(tanks[1].getTankType() != Fluids.NONE) this.trySubscribe(tanks[1].getTankType(), worldObj, pos.getX(), pos.getY(), pos.getZ(), pos.getDir());
-			}
 
 			this.wasOn = this.canProcess();
 
@@ -106,10 +107,6 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 
 			} else {
 				this.progress = 0;
-			}
-
-			for(DirPos pos : getConPos()) {
-				if(tanks[2].getFill() > 0) this.sendFluid(tanks[2], worldObj, pos.getX(), pos.getY(), pos.getZ(), pos.getDir());
 			}
 
 			NBTTagCompound data = new NBTTagCompound();
@@ -214,31 +211,26 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 		return consumption;
 	}
 
-	protected DirPos[] getConPos() {
-		return new DirPos[] {
-				new DirPos(xCoord, yCoord - 1, zCoord, Library.NEG_Y),
-				new DirPos(xCoord + 1, yCoord, zCoord, Library.POS_X),
-				new DirPos(xCoord - 1, yCoord, zCoord, Library.NEG_X),
-				new DirPos(xCoord, yCoord, zCoord + 1, Library.POS_Z),
-				new DirPos(xCoord, yCoord, zCoord - 1, Library.NEG_Z),
-		};
-	}
-
 	@Override
 	public int[] getAccessibleSlotsFromSide(int meta) {
 		return new int[] { 1 };
 	}
 
 	@Override
-	public boolean isItemValidForSlot(int i, ItemStack itemStack) {
+	public boolean isItemValidForSlot(int i, ItemStack stack) {
+		
+		if(i == 0) return this.isBattery(stack);
+		if(i == 2) return this.isFluidID(stack);
 
-		MixerRecipe[] recipes = MixerRecipes.getOutput(tanks[2].getTankType());
-		if(recipes == null || recipes.length <= 0) return false;
-
-		MixerRecipe recipe = recipes[this.recipeIndex % recipes.length];
-		if(recipe == null || recipe.solidInput == null) return false;
-
-		return recipe.solidInput.matchesRecipe(itemStack, true);
+		if(i == 1) {
+			MixerRecipe[] recipes = MixerRecipes.getOutput(tanks[2].getTankType());
+			if(recipes == null || recipes.length <= 0) return false;
+			MixerRecipe recipe = recipes[this.recipeIndex % recipes.length];
+			if(recipe == null || recipe.solidInput == null) return false;
+			return recipe.solidInput.matchesRecipe(stack, true);
+		}
+		
+		return stack.getItem() instanceof ItemMachineUpgrade;
 	}
 
 	@Override
@@ -328,7 +320,7 @@ public class TileEntityMachineMixer extends TileEntityMachineBase implements ICo
 	}
 
 	@Override
-	public void receiveControl(NBTTagCompound data) {
+	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
 		if(data.hasKey("toggle")) this.recipeIndex++;
 	}
 

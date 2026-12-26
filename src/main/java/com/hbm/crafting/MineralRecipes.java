@@ -9,7 +9,6 @@ import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemRTGPelletDepleted.DepletedRTGMaterial;
 import com.hbm.items.special.ItemWasteLong;
 import com.hbm.items.special.ItemWasteShort;
-import com.hbm.items.special.ItemByproduct.EnumByproduct;
 import com.hbm.main.CraftingManager;
 
 import static com.hbm.inventory.OreDictManager.*;
@@ -201,34 +200,6 @@ public class MineralRecipes {
 		GameRegistry.addShapelessRecipe(new ItemStack(ModItems.billet_uranium, 2), new Object[] { ModItems.billet_uranium_fuel, ModItems.billet_u238 });
 		GameRegistry.addRecipe(new ShapelessOreRecipe(new ItemStack(ModItems.billet_uranium, 2), new Object[] { ModItems.billet_u238, "nuggetUranium238", "nuggetUranium238", "nuggetUranium238", "nuggetUranium238", "nuggetUranium238", "nuggetUranium235" }));
 		GameRegistry.addRecipe(new ShapelessOreRecipe(new ItemStack(ModItems.billet_uranium, 2), new Object[] { ModItems.billet_u238, "tinyU238", "tinyU238", "tinyU238", "tinyU238", "tinyU238", "tinyU235" }));
-		
-		/*addBilletToIngot(ModItems.ingot_uranium, ModItems.billet_uranium);
-		addBilletToIngot(ModItems.ingot_u233, ModItems.billet_u233);
-		addBilletToIngot(ModItems.ingot_u235, ModItems.billet_u235);
-		addBilletToIngot(ModItems.ingot_u238, ModItems.billet_u238);
-		addBilletToIngot(ModItems.ingot_plutonium, ModItems.billet_plutonium);
-		addBilletToIngot(ModItems.ingot_pu238, ModItems.billet_pu238);
-		addBilletToIngot(ModItems.ingot_pu239, ModItems.billet_pu239);
-		addBilletToIngot(ModItems.ingot_pu240, ModItems.billet_pu240);
-		addBilletToIngot(ModItems.ingot_pu241, ModItems.billet_pu241);
-		addBilletToIngot(ModItems.ingot_pu_mix, ModItems.billet_pu_mix);
-		addBilletToIngot(ModItems.ingot_am241, ModItems.billet_am241);
-		addBilletToIngot(ModItems.ingot_am242, ModItems.billet_am242);
-		addBilletToIngot(ModItems.ingot_am_mix, ModItems.billet_am_mix);
-		addBilletToIngot(ModItems.ingot_uranium_fuel, ModItems.billet_uranium_fuel);
-		addBilletToIngot(ModItems.ingot_plutonium_fuel, ModItems.billet_plutonium_fuel);
-		addBilletToIngot(ModItems.ingot_americium_fuel, ModItems.billet_americium_fuel);
-		addBilletToIngot(ModItems.ingot_mox_fuel, ModItems.billet_mox_fuel);
-		addBilletToIngot(ModItems.ingot_neptunium, ModItems.billet_neptunium);
-		addBilletToIngot(ModItems.ingot_neptunium_fuel, ModItems.billet_neptunium_fuel);
-		addBilletToIngot(ModItems.ingot_polonium, ModItems.billet_polonium);
-		addBilletToIngot(ModItems.ingot_technetium, ModItems.billet_technetium);
-		addBilletToIngot(ModItems.ingot_schrabidium, ModItems.billet_schrabidium);
-		addBilletToIngot(ModItems.ingot_solinium, ModItems.billet_solinium);
-		addBilletToIngot(ModItems.ingot_les, ModItems.billet_les);
-		addBilletToIngot(ModItems.ingot_schrabidium_fuel, ModItems.billet_schrabidium_fuel);
-		addBilletToIngot(ModItems.ingot_hes, ModItems.billet_hes);
-		addBilletToIngot(ModItems.ingot_australium, ModItems.billet_australium);*/
 		
 		GameRegistry.addRecipe(new ShapelessOreRecipe(new ItemStack(ModItems.pellet_rtg), new Object[] { ModItems.billet_pu238, ModItems.billet_pu238, ModItems.billet_pu238, IRON.plate() }));
 		GameRegistry.addRecipe(new ShapelessOreRecipe(new ItemStack(ModItems.pellet_rtg_radium), new Object[] { ModItems.billet_ra226, ModItems.billet_ra226, ModItems.billet_ra226, IRON.plate() }));
@@ -452,21 +423,6 @@ public class MineralRecipes {
 		CraftingManager.addShapelessAuto(new ItemStack(ModItems.ball_fireclay, 4), new Object[] { Items.clay_ball, Items.clay_ball, Items.clay_ball, AL.dust() });
 		CraftingManager.addShapelessAuto(new ItemStack(ModItems.ball_fireclay, 4), new Object[] { Items.clay_ball, Items.clay_ball, Items.clay_ball, AL.ore() });
 		CraftingManager.addShapelessAuto(new ItemStack(ModItems.ball_fireclay, 4), new Object[] { Items.clay_ball, Items.clay_ball, DictFrame.fromOne(ModBlocks.stone_resource, EnumStoneType.LIMESTONE), KEY_SAND });
-
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_IRON), new ItemStack(ModItems.powder_iron));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_COPPER), new ItemStack(ModItems.powder_copper));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_LITHIUM), new ItemStack(ModItems.powder_lithium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_SILICON), new ItemStack(ModItems.nugget_silicon, 3));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_LEAD), new ItemStack(ModItems.powder_lead));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_TITANIUM), new ItemStack(ModItems.powder_titanium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_ALUMINIUM), new ItemStack(ModItems.powder_aluminium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_SULFUR), new ItemStack(ModItems.sulfur));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_CALCIUM), new ItemStack(ModItems.powder_calcium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_BISMUTH), new ItemStack(ModItems.powder_bismuth));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_RADIUM), new ItemStack(ModItems.powder_ra226));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_TECHNETIUM), new ItemStack(ModItems.billet_technetium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_POLONIUM), new ItemStack(ModItems.billet_polonium));
-		add9To1(DictFrame.fromOne(ModItems.ore_byproduct, EnumByproduct.B_URANIUM), new ItemStack(ModItems.powder_uranium));
 	}
 	
 	//Bundled 1/9 recipes

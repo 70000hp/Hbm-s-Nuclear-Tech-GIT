@@ -1,5 +1,6 @@
 package com.hbm.main;
 
+import com.hbm.blocks.BlockTags;
 import com.hbm.blocks.ModBlocks;
 import com.hbm.blocks.generic.BlockBobble.TileEntityBobble;
 import com.hbm.blocks.generic.BlockEmitter.TileEntityEmitter;
@@ -14,6 +15,8 @@ import com.hbm.blocks.machine.Floodlight.TileEntityFloodlight;
 import com.hbm.blocks.machine.MachineFan.TileEntityFan;
 import com.hbm.blocks.machine.PistonInserter.TileEntityPistonInserter;
 import com.hbm.blocks.machine.WatzPump.TileEntityWatzPump;
+import com.hbm.blocks.network.BlockNetworkSeparator.TileEntityNetworkSeparator;
+import com.hbm.blocks.network.FlowControlPump.TileEntityFlowControlPump;
 import com.hbm.blocks.network.FluidPump.TileEntityFluidPump;
 import com.hbm.config.GeneralConfig;
 import com.hbm.entity.cart.EntityMinecartCrate;
@@ -71,6 +74,7 @@ import com.hbm.render.util.RenderInfoSystem;
 import com.hbm.render.util.RenderInfoSystem.InfoEntry;
 import com.hbm.render.util.RenderOverhead;
 import com.hbm.render.util.RenderOverhead.Marker;
+import com.hbm.render.world.RenderSkyEffects;
 import com.hbm.sound.AudioWrapper;
 import com.hbm.sound.AudioWrapperClient;
 import com.hbm.tileentity.TileEntityDoorGeneric;
@@ -84,6 +88,7 @@ import com.hbm.tileentity.machine.pile.*;
 import com.hbm.tileentity.machine.rbmk.*;
 import com.hbm.tileentity.machine.storage.*;
 import com.hbm.tileentity.network.*;
+import com.hbm.tileentity.network.pneumatic.*;
 import com.hbm.tileentity.turret.*;
 import com.hbm.util.BobMathUtil;
 import com.hbm.util.ColorUtil;
@@ -156,6 +161,8 @@ public class ClientProxy extends ServerProxy {
 		registerClientEventHandler(new ModEventHandlerClient());
 		registerClientEventHandler(new ModEventHandlerRenderer());
 		registerClientEventHandler(new EventHandlerParticleEngine());
+		registerClientEventHandler(new BlockTags());
+		registerClientEventHandler(RenderSkyEffects.RENDER_INSTANCE);
 		registerClientEventHandler(theInfoSystem);
 
 		registerTileEntitySpecialRenderer();
@@ -282,6 +289,7 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineChemicalPlant.class, new RenderChemicalPlant());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineChemicalFactory.class, new RenderChemicalFactory());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachinePUREX.class, new RenderPUREX());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineSuperComputer.class, new RenderSuperComputer());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineFluidTank.class, new RenderFluidTank());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineBAT9000.class, new RenderBAT9000());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineBigAssTank.class, new RenderBigAssTank());
@@ -303,6 +311,8 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineRadarLarge.class, new RenderRadarLarge());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineRadarScreen.class, new RenderRadarScreen());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineSatLink.class, new RenderSatLink());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineTapeDrive.class, new RenderTapeDrive());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineTrackingRadar.class, new RenderTrackingRadar());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityReactorResearch.class, new RenderSmallReactor());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityTesla.class, new RenderTesla());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBarrel.class, new RenderFluidBarrel());
@@ -312,7 +322,6 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineRTG.class, new RenderRTG());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFF.class, new RenderForceField());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityForceField.class, new RenderMachineForceField());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineFENSU.class, new RenderFENSU());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBatterySocket.class, new RenderBatterySocket());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBatteryREDD.class, new RenderBatteryREDD());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineLargeTurbine.class, new RenderBigTurbine());
@@ -374,6 +383,8 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineArcFurnaceLarge.class, new RenderArcFurnace());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityMachineWoodBurner.class, new RenderWoodBurner());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFluidPump.class, new RenderFluidPump());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFlowControlPump.class, new RenderFlowControlPump());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityNetworkSeparator.class, new RenderNetworkSeparator());
 		//Foundry
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFoundryBasin.class, new RenderFoundry());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFoundryMold.class, new RenderFoundry());
@@ -399,6 +410,8 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCompactLauncher.class, new RenderCompactLauncher());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchTable.class, new RenderLaunchTable());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySoyuzLauncher.class, new RenderSoyuzLauncher());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchpadSoyuz.class, new RenderLaunchpadSoyuz());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityLaunchpadLambda.class, new RenderLaunchpadLambda());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySoyuzCapsule.class, new RenderCapsule());
 		//network
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPylon.class, new RenderPylon());
@@ -407,7 +420,9 @@ public class ClientProxy extends ServerProxy {
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPylonMedium.class, new RenderPylonMedium());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPylonLarge.class, new RenderPylonLarge());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySubstation.class, new RenderSubstation());
-		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPipeAnchor.class, new RenderPipeAnchor());
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityFluidPipeAnchor.class, new RenderPipeAnchor(Item.getItemFromBlock(ModBlocks.pipe_anchor), ResourceManager.pipe_anchor_tex));
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPipeExhaustAnchor.class, new RenderPipeAnchor(Item.getItemFromBlock(ModBlocks.pipe_anchor_exhaust), ResourceManager.pipe_anchor_exhaust_tex));
+		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityPneumaticPipeAnchor.class, new RenderPipeAnchor(Item.getItemFromBlock(ModBlocks.pipe_anchor_pneumatic), ResourceManager.pipe_anchor_pneumatic_tex));
 		//chargers
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCharger.class, new RenderCharger());
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntityRefueler.class, new RenderRefueler());
@@ -625,7 +640,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityC130.class, new RenderC130());
 		RenderingRegistry.registerEntityRenderingHandler(EntityBurningFOEQ.class, new RenderFOEQ());
 		RenderingRegistry.registerEntityRenderingHandler(EntityFallingNuke.class, new RenderFallingNuke());
-		RenderingRegistry.registerEntityRenderingHandler(EntityMinerRocket.class, new RenderMinerRocket());
+		RenderingRegistry.registerEntityRenderingHandler(EntitySatellitePod.class, new RenderDropship());
 		RenderingRegistry.registerEntityRenderingHandler(EntityBobmazon.class, new RenderMinerRocket());
 		RenderingRegistry.registerEntityRenderingHandler(EntityTom.class, new RenderTom());
 		RenderingRegistry.registerEntityRenderingHandler(EntityChopperMine.class, new RenderChopperMine());
@@ -672,7 +687,8 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileVolcano.class, new RenderMissileNuclear());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileDoomsday.class, new RenderMissileNuclear());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileDoomsdayRusted.class, new RenderMissileNuclear());
-		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuz.class, new RenderSoyuz());
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketSoyuz.class, new RenderSoyuz());
+		RenderingRegistry.registerEntityRenderingHandler(EntityRocketLambda.class, new RenderLambdaRocket());
 		RenderingRegistry.registerEntityRenderingHandler(EntitySoyuzCapsule.class, new RenderSoyuzCapsule());
 		RenderingRegistry.registerEntityRenderingHandler(EntityParachuteCrate.class, new RenderParachuteCrate());
 		RenderingRegistry.registerEntityRenderingHandler(EntityMissileTaint.class, new RenderMissileTaint());
@@ -749,6 +765,7 @@ public class ClientProxy extends ServerProxy {
 		RenderingRegistry.registerEntityRenderingHandler(EntityPigeon.class, new RenderPigeon(new ModelPigeon(), 0.3F));
 		RenderingRegistry.registerEntityRenderingHandler(EntityDummy.class, new RenderDummy());
 		RenderingRegistry.registerEntityRenderingHandler(EntityUndeadSoldier.class, new RenderUndeadSoldier());
+		RenderingRegistry.registerEntityRenderingHandler(EntityMass.class, new RenderMass());
 		//"particles" (abysmal dogshit)
 		RenderingRegistry.registerEntityRenderingHandler(EntityChlorineFX.class, new MultiCloudRenderer(new Item[] { ModItems.chlorine1, ModItems.chlorine2, ModItems.chlorine3, ModItems.chlorine4, ModItems.chlorine5, ModItems.chlorine6, ModItems.chlorine7, ModItems.chlorine8 }));
 		RenderingRegistry.registerEntityRenderingHandler(EntityPinkCloudFX.class, new MultiCloudRenderer(new Item[] { ModItems.pc1, ModItems.pc2, ModItems.pc3, ModItems.pc4, ModItems.pc5, ModItems.pc6, ModItems.pc7, ModItems.pc8 }));
@@ -1075,35 +1092,32 @@ public class ClientProxy extends ServerProxy {
 
 
 		if("exhaust".equals(type)) {
-
 			String mode = data.getString("mode");
+			int count = Math.max(1, data.getInteger("count"));
+			double width = data.getDouble("width");
+			if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350) return;
 
 			if("soyuz".equals(mode)) {
 
-				if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350)
-					return;
-
-				int count = Math.max(1, data.getInteger("count"));
-				double width = data.getDouble("width");
-
 				for(int i = 0; i < count; i++) {
-
 					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width);
 					fx.motionY = -0.75 + rand.nextDouble() * 0.5;
 					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 				}
 			}
 
-			if("meteor".equals(mode)) {
-
-				if(Vec3.createVectorHelper(player.posX - x, player.posY - y, player.posZ - z).lengthVector() > 350)
-					return;
-
-				int count = Math.max(1, data.getInteger("count"));
-				double width = data.getDouble("width");
+			if("lambda".equals(mode)) {
 
 				for(int i = 0; i < count; i++) {
+					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y, z + rand.nextGaussian() * width).setScale(1.5F);
+					fx.motionY = -1 + rand.nextDouble() * 0.25;
+					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
+				}
+			}
 
+			if("meteor".equals(mode)) {
+
+				for(int i = 0; i < count; i++) {
 					ParticleRocketFlame fx = new ParticleRocketFlame(man, world, x + rand.nextGaussian() * width, y + rand.nextGaussian() * width, z + rand.nextGaussian() * width);
 					Minecraft.getMinecraft().effectRenderer.addEffect(fx);
 				}
@@ -1869,7 +1883,7 @@ public class ClientProxy extends ServerProxy {
 				int color = data.getInteger("color");
 				debug = new ParticleDebug(man, world, x, y, z, mX, mY, mZ, color);
 			}
-			Minecraft.getMinecraft().effectRenderer.addEffect(debug);
+			if(debug != null) Minecraft.getMinecraft().effectRenderer.addEffect(debug);
 		}
 
 		if("gasfire".equals(type)) {
@@ -1965,25 +1979,29 @@ public class ClientProxy extends ServerProxy {
 	public boolean getIsKeyPressed(EnumKeybind key) {
 
 		switch(key){
-		case JETPACK:			return Minecraft.getMinecraft().gameSettings.keyBindJump.getIsKeyPressed();
-		case TOGGLE_JETPACK:	return HbmKeybinds.jetpackKey.getIsKeyPressed();
-		case TOGGLE_MAGNET:		return HbmKeybinds.magnetKey.getIsKeyPressed();
-		case TOGGLE_HEAD:		return HbmKeybinds.hudKey.getIsKeyPressed();
-		case RELOAD:			return HbmKeybinds.reloadKey.getIsKeyPressed();
-		case DASH:				return HbmKeybinds.dashKey.getIsKeyPressed();
-		case TRAIN:				return HbmKeybinds.trainKey.getIsKeyPressed();
-		case CRANE_UP:			return HbmKeybinds.craneUpKey.getIsKeyPressed();
-		case CRANE_DOWN:		return HbmKeybinds.craneDownKey.getIsKeyPressed();
-		case CRANE_LEFT:		return HbmKeybinds.craneLeftKey.getIsKeyPressed();
-		case CRANE_RIGHT:		return HbmKeybinds.craneRightKey.getIsKeyPressed();
-		case CRANE_LOAD:		return HbmKeybinds.craneLoadKey.getIsKeyPressed();
-		case ABILITY_CYCLE:		return HbmKeybinds.abilityCycle.getIsKeyPressed();
-		case ABILITY_ALT:		return HbmKeybinds.abilityAlt.getIsKeyPressed();
-		case TOOL_ALT:			return HbmKeybinds.copyToolAlt.getIsKeyPressed();
-		case TOOL_CTRL:			return HbmKeybinds.copyToolCtrl.getIsKeyPressed();
-		case GUN_PRIMARY:		return HbmKeybinds.gunPrimaryKey.getIsKeyPressed();
-		case GUN_SECONDARY:		return HbmKeybinds.gunSecondaryKey.getIsKeyPressed();
-		case GUN_TERTIARY:		return HbmKeybinds.gunTertiaryKey.getIsKeyPressed();
+		case JETPACK:				return Minecraft.getMinecraft().gameSettings.keyBindJump.getIsKeyPressed();
+		case TOGGLE_JETPACK:		return HbmKeybinds.jetpackKey.getIsKeyPressed();
+		case THROTTLE_UP_JETPACK:	return HbmKeybinds.jetpackThrottleUp.getIsKeyPressed();
+		case THROTTLE_DOWN_JETPACK:	return HbmKeybinds.jetpackThrottleDown.getIsKeyPressed();
+		case CYCLE_JETPACK:			return HbmKeybinds.jetpackCycleKey.getIsKeyPressed();
+		case GUN_JETPACK:			return HbmKeybinds.jetpackFireKey.getIsKeyPressed();
+		case TOGGLE_MAGNET:			return HbmKeybinds.magnetKey.getIsKeyPressed();
+		case TOGGLE_HEAD:			return HbmKeybinds.hudKey.getIsKeyPressed();
+		case RELOAD:				return HbmKeybinds.reloadKey.getIsKeyPressed();
+		case DASH:					return HbmKeybinds.dashKey.getIsKeyPressed();
+		case TRAIN:					return HbmKeybinds.trainKey.getIsKeyPressed();
+		case CRANE_UP:				return HbmKeybinds.craneUpKey.getIsKeyPressed();
+		case CRANE_DOWN:			return HbmKeybinds.craneDownKey.getIsKeyPressed();
+		case CRANE_LEFT:			return HbmKeybinds.craneLeftKey.getIsKeyPressed();
+		case CRANE_RIGHT:			return HbmKeybinds.craneRightKey.getIsKeyPressed();
+		case CRANE_LOAD:			return HbmKeybinds.craneLoadKey.getIsKeyPressed();
+		case ABILITY_CYCLE:			return HbmKeybinds.abilityCycle.getIsKeyPressed();
+		case ABILITY_ALT:			return HbmKeybinds.abilityAlt.getIsKeyPressed();
+		case TOOL_ALT:				return HbmKeybinds.copyToolAlt.getIsKeyPressed();
+		case TOOL_CTRL:				return HbmKeybinds.copyToolCtrl.getIsKeyPressed();
+		case GUN_PRIMARY:			return HbmKeybinds.gunPrimaryKey.getIsKeyPressed();
+		case GUN_SECONDARY:			return HbmKeybinds.gunSecondaryKey.getIsKeyPressed();
+		case GUN_TERTIARY:			return HbmKeybinds.gunTertiaryKey.getIsKeyPressed();
 		}
 
 		return false;

@@ -66,12 +66,18 @@ public class TileEntityPneumoStorageMono extends TileEntityPneumaticStorageBase 
 		return new GUIPneumoStorageMono(player.inventory, this);
 	}
 
+	@Override
+	public void setInventorySlotContents(int i, ItemStack stack) {
+		if(!worldObj.isRemote && amounts[i] > 0) return;
+		super.setInventorySlotContents(i, stack);
+	}
+
 	@Override public long getAmountAt(int index) { return amounts[index]; }
 	@Override public boolean allowTypeSetting() { return false; }
 
 	@Override
-	public void receiveControl(NBTTagCompound data) {
-		super.receiveControl(data);
+	public void receiveControl(EntityPlayer player, NBTTagCompound data) {
+		super.receiveControl(player, data);
 		
 		if(data.hasKey("slot")){
 			setFilterContents(data);
