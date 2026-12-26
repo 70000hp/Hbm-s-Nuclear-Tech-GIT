@@ -23,10 +23,13 @@ import com.hbm.tileentity.IBufPacketReceiver;
 import com.hbm.tileentity.IGUIProvider;
 import com.hbm.tileentity.IRadarCommandReceiver;
 import com.hbm.tileentity.TileEntityLoadedBase;
+import com.hbm.tileentity.TilePort.PortDef;
 
 import api.hbm.energymk2.IEnergyReceiverMK2;
-import api.hbm.fluid.IFluidStandardReceiver;
+import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
 import api.hbm.item.IDesignatorItem;
+import api.hbm.redstoneoverradio.IRORInteractive;
+import api.hbm.redstoneoverradio.IRORValueProvider;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -50,7 +53,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 @Optional.InterfaceList({@Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "OpenComputers")})
-public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISidedInventory, IEnergyReceiverMK2, IFluidStandardReceiver, IGUIProvider, IBufPacketReceiver, IRadarCommandReceiver, CompatHandler.OCComponent {
+public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISidedInventory, IEnergyReceiverMK2, IFluidStandardReceiverMK2, IGUIProvider, IBufPacketReceiver, IRadarCommandReceiver, CompatHandler.OCComponent, IRORValueProvider, IRORInteractive {
 
 	private ItemStack slots[];
 
@@ -180,11 +183,11 @@ public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISide
 	public void updateEntity() {
 
 		if (!worldObj.isRemote) {
+			
+			this.setupAllPorts(getPorts());
+			this.updatePortPIFIFO();
 
 			updateTypes();
-
-			if(worldObj.getTotalWorldTime() % 20 == 0)
-				this.updateConnections();
 
 			tanks[0].loadTank(2, 6, slots);
 			tanks[1].loadTank(3, 7, slots);
@@ -256,22 +259,47 @@ public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISide
 		tanks[0].deserialize(buf);
 		tanks[1].deserialize(buf);
 	}
+	
+	protected PortDef[] cachedPorts;
 
-	private void updateConnections() {
-
-		for(int i = -4; i <= 4; i++) {
-			this.trySubscribe(worldObj, xCoord + i, yCoord, zCoord + 5, Library.POS_Z);
-			this.trySubscribe(worldObj, xCoord + i, yCoord, zCoord - 5, Library.NEG_Z);
-			this.trySubscribe(worldObj, xCoord + 5, yCoord, zCoord + i, Library.POS_X);
-			this.trySubscribe(worldObj, xCoord - 5, yCoord, zCoord + i, Library.NEG_X);
-
-			for(int j = 0; j < 2; j++) {
-				this.trySubscribe(tanks[j].getTankType(), worldObj, xCoord + i, yCoord, zCoord + 5, Library.POS_Z);
-				this.trySubscribe(tanks[j].getTankType(), worldObj, xCoord + i, yCoord, zCoord - 5, Library.NEG_Z);
-				this.trySubscribe(tanks[j].getTankType(), worldObj, xCoord + 5, yCoord, zCoord + i, Library.POS_X);
-				this.trySubscribe(tanks[j].getTankType(), worldObj, xCoord - 5, yCoord, zCoord + i, Library.NEG_X);
-			}
+	public PortDef[] getPorts() {
+		if(cachedPorts == null) {
+			cachedPorts = new PortDef[] {
+					PortDef.make(xCoord + 4, yCoord, zCoord + 4, Library.POS_X, Library.POS_Z),
+					PortDef.make(xCoord + 4, yCoord, zCoord + 3, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord + 2, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord + 1, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord + 0, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord - 1, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord - 2, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord - 3, Library.POS_X),
+					PortDef.make(xCoord + 4, yCoord, zCoord - 4, Library.POS_X, Library.NEG_Z),
+					PortDef.make(xCoord + 3, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord + 2, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord + 1, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord + 0, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord - 1, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord - 2, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord - 3, yCoord, zCoord - 4, Library.NEG_Z),
+					PortDef.make(xCoord - 4, yCoord, zCoord - 4, Library.NEG_X, Library.NEG_Z),
+					PortDef.make(xCoord - 4, yCoord, zCoord - 3, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord - 2, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord - 1, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord + 0, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord + 1, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord + 2, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord + 3, Library.NEG_X),
+					PortDef.make(xCoord - 4, yCoord, zCoord + 4, Library.NEG_X, Library.POS_Z),
+					PortDef.make(xCoord - 3, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord - 2, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord - 1, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord + 0, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord + 1, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord + 2, yCoord, zCoord + 4, Library.POS_Z),
+					PortDef.make(xCoord + 3, yCoord, zCoord + 4, Library.POS_Z),
+			};
 		}
+		return cachedPorts;
 	}
 
 	public boolean canLaunch() {
@@ -284,7 +312,7 @@ public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISide
 
 	@Override
 	public boolean sendCommandEntity(Entity target) {
-		return sendCommandPosition((int) Math.floor(target.posX), yCoord, (int) Math.floor(target.posX));
+		return sendCommandPosition((int) Math.floor(target.posX), yCoord, (int) Math.floor(target.posZ));
 	}
 
 	@Override
@@ -499,6 +527,58 @@ public class TileEntityLaunchTable extends TileEntityLoadedBase implements ISide
 				break;
 			default: break;
 		}
+	}
+
+	@Override
+	public String[] getFunctionInfo() {
+		return new String[] {
+			PREFIX_VALUE + "power",
+			PREFIX_VALUE + "solid",
+			PREFIX_VALUE + "fuel",
+			PREFIX_VALUE + "oxidizer",
+			PREFIX_VALUE + "canlaunch",
+			PREFIX_FUNCTION + "launch",
+			PREFIX_FUNCTION + "launch" + NAME_SEPARATOR + "entity",
+			PREFIX_FUNCTION + "launch" + NAME_SEPARATOR + "x" + PARAM_SEPARATOR + "z"
+		};
+	}
+
+	@Override
+	public String provideRORValue(String name) {
+		if((PREFIX_VALUE + "power").equals(name))		return "" + this.power;
+		if((PREFIX_VALUE + "solid").equals(name))		return "" + this.solid;
+		if((PREFIX_VALUE + "fuel").equals(name))		return "" + this.tanks[0].getFill();
+		if((PREFIX_VALUE + "oxidizer").equals(name))	return "" + this.tanks[1].getFill();
+		if((PREFIX_VALUE + "canlaunch").equals(name))	return this.canLaunch() ? "1" : "0";
+		return null;
+	}
+
+	@Override
+	public String runRORFunction(String name, String[] params) {
+		if((PREFIX_FUNCTION + "launch").equals(name)) {
+			switch (params.length) {
+				case 0:
+					if (this.canLaunch()) this.launchFromDesignator();
+					return null;
+				case 1:
+					if (this.canLaunch()) {
+						Entity entity = this.worldObj.getEntityByID(IRORInteractive.parseInt(params[0]));
+						if (entity != null && entity.isEntityAlive())
+							this.launchTo(
+								(int)Math.floor(entity.posX),
+								(int)Math.floor(entity.posZ));
+					}
+					return null;
+				case 2:
+					if (this.canLaunch())
+						this.launchTo(
+							IRORInteractive.parseInt(params[0]),
+							IRORInteractive.parseInt(params[1]));
+					return null;
+			}
+		}
+
+		return null;
 	}
 
 	@Override

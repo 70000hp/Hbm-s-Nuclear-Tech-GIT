@@ -35,10 +35,14 @@ import com.hbm.handler.pollution.PollutionHandler;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.IEquipReceiver;
+import com.hbm.items.IStatTrack;
 import com.hbm.items.ModItems;
+import com.hbm.items.ItemEnums.EnumSecretType;
 import com.hbm.items.armor.*;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.items.weapon.sedna.ItemGunBaseNT.WeaponQuality;
+import com.hbm.items.weapon.sedna.factory.GunFactory;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.lib.ModDamageSource;
 import com.hbm.lib.RefStrings;
@@ -48,6 +52,8 @@ import com.hbm.packet.toclient.PlayerInformPacket;
 import com.hbm.packet.toclient.SerializableRecipePacket;
 import com.hbm.particle.helper.BlackPowderCreator;
 import com.hbm.potion.HbmPotion;
+import com.hbm.saveddata.SatelliteSavedData;
+import com.hbm.saveddata.satellites.SatelliteBase;
 import com.hbm.saveddata.satellites.SatelliteDetector;
 import com.hbm.saveddata.satellites.SatelliteRayScan;
 import com.hbm.tileentity.machine.TileEntityMachineRadarNT;
@@ -112,12 +118,14 @@ import net.minecraftforge.event.entity.living.LivingEvent.LivingJumpEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent;
 import net.minecraftforge.event.entity.player.AnvilRepairEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerFlyableFallEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 import net.minecraftforge.event.world.BlockEvent.BreakEvent;
 import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.logging.log4j.Level;
@@ -383,6 +391,14 @@ public class ModEventHandler {
 				}
 			}
 		}
+		
+		if(event.source.getEntity() instanceof EntityLivingBase) {
+			EntityLivingBase source = (EntityLivingBase) event.source.getEntity();
+			if(source.getHeldItem() != null && source.getHeldItem().getItem() instanceof IStatTrack) {
+				IStatTrack weapon = (IStatTrack) source.getHeldItem().getItem();
+				weapon.tickUp(source.getHeldItem(), event.entityLiving);
+			}
+		}
 	}
 
 	@SubscribeEvent
@@ -637,6 +653,24 @@ public class ModEventHandler {
 			TimedGenerator.automaton(world, 100);
 
 			SatelliteDetector.updateSystem(world);
+			
+			SatelliteSavedData dat = SatelliteSavedData.getData(world);
+			
+			if(dat != null) {
+				boolean dirty = false;
+				
+				for(SatelliteBase sat : dat.sats.values()) {
+					sat.onUpdateTick(world);
+					
+					if(sat.isDirty) {
+						sat.isDirty = false;
+						dirty = true;
+					}
+				}
+				
+				if(dirty) dat.markDirty();
+			}
+			
 			if(world.getTotalWorldTime() % 20 == 10)
 				SatelliteRayScan.updateSystem(world);
 		}
@@ -685,8 +719,8 @@ public class ModEventHandler {
 			props.lastDamage = player.ticksExisted;
 		}
 
-		if(HbmLivingProps.getContagion(e) > 0 && event.ammount < 100)
-			event.ammount *= 2F;
+		if(HbmLivingProps.getContagion(e) > 0 && event.ammount < 100) event.ammount *= 2F;
+		if(HbmLivingProps.hasAnthrax(e)) event.ammount *= 1.5F;
 
 		/// ARMOR MODS ///
 		for(int i = 1; i < 5; i++) {
@@ -735,11 +769,15 @@ public class ModEventHandler {
 	public void onPlayerPunch(AttackEntityEvent event) {
 
 		EntityPlayer player = event.entityPlayer;
-		ItemStack chestplate = player.inventory.armorInventory[2];
 
-		if(!player.worldObj.isRemote && chestplate != null && ArmorModHandler.hasMods(chestplate)) {
-
-			if(player.getHeldItem() != null && player.getHeldItem().getAttributeModifiers().containsKey(SharedMonsterAttributes.attackDamage.getAttributeUnlocalizedName())) return;
+		if(!player.worldObj.isRemote) {
+			
+			boolean hasSword = player.getHeldItem() != null && player.getHeldItem().getAttributeModifiers().containsKey(SharedMonsterAttributes.attackDamage.getAttributeUnlocalizedName());
+			
+			ItemStack chestplate = player.inventory.armorInventory[2];
+			
+			/// ballistic gauntlet crap ///
+			if(chestplate == null || !ArmorModHandler.hasMods(chestplate) || hasSword) return;
 
 			ItemStack[] mods = ArmorModHandler.pryMods(chestplate);
 			ItemStack servo = mods[ArmorModHandler.servos];
@@ -747,14 +785,11 @@ public class ModEventHandler {
 			if(servo != null && servo.getItem() == ModItems.ballistic_gauntlet) {
 
 				BulletConfig firedConfig = null;
-				BulletConfig[] gauntletConfigs = new BulletConfig[] {XFactory12ga.g12_bp, XFactory12ga.g12_bp_magnum, XFactory12ga.g12_bp_slug, XFactory12ga.g12, XFactory12ga.g12_slug, XFactory12ga.g12_flechette, XFactory12ga.g12_magnum, XFactory12ga.g12_explosive, XFactory12ga.g12_phosphorus};
+				BulletConfig[] gauntletConfigs = new BulletConfig[] {XFactory12ga.g12_bp, XFactory12ga.g12_bp_magnum, XFactory12ga.g12_bp_slug, XFactory12ga.g12, XFactory12ga.g12_slug, XFactory12ga.g12_flechette, XFactory12ga.g12_magnum, XFactory12ga.g12_explosive, XFactory12ga.g12_phosphorus, XFactory12ga.g12_anthrax};
 
 				for(BulletConfig config : gauntletConfigs) {
 
-					if(InventoryUtil.doesPlayerHaveAStack(player, config.ammo, true, true)) {
-						firedConfig = config;
-						break;
-					}
+					if(InventoryUtil.doesPlayerHaveAStack(player, config.ammo, true, true)) { firedConfig = config; break; }
 				}
 
 				if(firedConfig != null) {
@@ -1135,6 +1170,55 @@ public class ModEventHandler {
 		if(event.pickedUp.getEntityItem().getItem() == Items.slime_ball)
 			event.player.triggerAchievement(MainRegistry.achSlimeball);
 	}
+	
+	@SubscribeEvent
+	public void onItemEntityPickedUp(EntityItemPickupEvent event) {
+		
+		ItemStack stack = event.item.getEntityItem();
+		
+		if(!event.entityPlayer.worldObj.isRemote && stack != null) {
+			
+			if(stack.getItem() == ModItems.item_secret && stack.getItemDamage() == EnumSecretType.GLOB.ordinal()) {
+				
+				HbmPlayerProps data = HbmPlayerProps.getData(event.entityPlayer);
+				int before = data.globsCollected;
+				data.globsCollected += Math.max(0, stack.stackSize);
+				
+				if(before < 10 && data.globsCollected >= 10) {
+					GunFactory.grantCorruptedItem(event.entityPlayer);
+				}
+				
+				event.setCanceled(true);
+				event.item.setDead();
+				event.entityPlayer.worldObj.playSoundEffect(event.item.posX, event.item.posY, event.item.posZ, "hbm:item.pinUnlock", 1F, 1F);
+			}
+		}
+	}
+	
+	@SubscribeEvent
+	public void onExplosion(ExplosionEvent.Detonate event) {
+		
+		if(!event.world.isRemote) {
+			
+			for(Entity e : event.getAffectedEntities()) if(e instanceof EntityItem) {
+				
+				EntityItem entity = (EntityItem) e;
+				ItemStack stack = entity.getEntityItem();
+				
+				if(stack != null && stack.getItem() instanceof ItemGunBaseNT) {
+					ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
+					
+					if(gun.quality == WeaponQuality.LEGENDARY) {
+						entity.setDead();
+						EntityItem glob = new EntityItem(event.world);
+						glob.setEntityItemStack(new ItemStack(ModItems.item_secret, 1, EnumSecretType.GLOB.ordinal()));
+						glob.setPosition(entity.posX, entity.posY, entity.posZ);
+						event.world.spawnEntityInWorld(glob);
+					}
+				}
+			}
+		}
+	}
 
 	@SubscribeEvent
 	public void onBlockBreak(BreakEvent event) {
@@ -1328,7 +1412,7 @@ public class ModEventHandler {
 					event.entityPlayer.attackEntityFrom(rand.nextBoolean() ? ModDamageSource.euthanizedSelf : ModDamageSource.euthanizedSelf2, 1000);
 				}
 				if(stack.getTagCompound().getBoolean("ntmRedPill")) for(int i = 0; i < 10; i++) {
-					event.entityPlayer.addPotionEffect(new PotionEffect(HbmPotion.death.id, 60 * 60 * 20, 0));
+					event.entityPlayer.addPotionEffect(new PotionEffect(HbmPotion.astolfization.id, 60 * 60 * 20, 0));
 				}
 			}
 		}

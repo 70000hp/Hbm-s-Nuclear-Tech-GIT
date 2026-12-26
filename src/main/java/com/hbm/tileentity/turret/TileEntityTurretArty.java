@@ -11,10 +11,12 @@ import com.hbm.items.ModItems;
 import com.hbm.items.weapon.ItemAmmoArty;
 import com.hbm.lib.Library;
 import com.hbm.main.MainRegistry;
+import com.hbm.main.NTMSounds;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.particle.helper.CasingCreator;
 import com.hbm.tileentity.IGUIProvider;
 
+import api.hbm.redstoneoverradio.IRORInteractive;
 import cpw.mods.fml.common.Optional;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.relauncher.Side;
@@ -249,6 +251,11 @@ public class TileEntityTurretArty extends TileEntityTurretBaseArtillery implemen
 		}
 
 		if(!worldObj.isRemote) {
+			
+			this.setupPowerPorts(getPorts());
+			this.updateAllPorts();
+			this.receivePower();
+			
 			if(this.mode == this.MODE_MANUAL) {
 				if(!this.targetQueue.isEmpty()) {
 					this.tPos = this.targetQueue.get(0);
@@ -258,8 +265,6 @@ public class TileEntityTurretArty extends TileEntityTurretBaseArtillery implemen
 			}
 
 			this.aligned = false;
-
-			this.updateConnections();
 
 			if(this.target != null && !target.isEntityAlive()) {
 				this.target = null;
@@ -358,7 +363,7 @@ public class TileEntityTurretArty extends TileEntityTurretBaseArtillery implemen
 				cachedCasingConfig = ItemAmmoArty.itemTypes[conf.getItemDamage()].casing;
 				this.spawnShell(conf);
 				this.conusmeAmmo(ModItems.ammo_arty);
-				this.worldObj.playSoundEffect(xCoord, yCoord, zCoord, "hbm:turret.jeremy_fire", 25.0F, 1.0F);
+				this.worldObj.playSoundEffect(xCoord, yCoord, zCoord, NTMSounds.TURRET_CANNON, 25.0F, 1.0F);
 				Vec3 pos = this.getTurretPos();
 				Vec3 vec = Vec3.createVectorHelper(this.getBarrelLength(), 0, 0);
 				vec.rotateAroundZ((float) -this.rotationPitch);
@@ -524,5 +529,31 @@ public class TileEntityTurretArty extends TileEntityTurretBaseArtillery implemen
 		}
 		throw new NoSuchMethodException();
 	}
+	
+	@Override
+	public String[] getFunctionInfo() {
+		return new String[] {
+				PREFIX_FUNCTION + "setactive" + NAME_SEPARATOR + "active (0 or 1)",
+				PREFIX_FUNCTION + "targetplayers" + NAME_SEPARATOR + "enabled (0 or 1)",
+				PREFIX_FUNCTION + "targetanimals" + NAME_SEPARATOR + "enabled (0 or 1)",
+				PREFIX_FUNCTION + "targetmobs" + NAME_SEPARATOR + "enabled (0 or 1)",
+				PREFIX_FUNCTION + "targetmachines" + NAME_SEPARATOR + "enabled (0 or 1)",
+				PREFIX_FUNCTION + "addwhitelist" + NAME_SEPARATOR + "name",
+				PREFIX_FUNCTION + "removewhitelist" + NAME_SEPARATOR + "name",
+				PREFIX_FUNCTION + "setmode" + NAME_SEPARATOR + "mode",
+				PREFIX_FUNCTION + "enqueue" + NAME_SEPARATOR + "x" + PARAM_SEPARATOR + "y" + PARAM_SEPARATOR + "z",
+		};
+	}
 
+	@Override
+	public String runRORFunction(String name, String[] params) {
+		super.runRORFunction(name, params);
+
+		if((PREFIX_FUNCTION + "setmode").equals(name) && params.length == 1) {
+			this.mode = (short)IRORInteractive.parseInt(params[0], 0, 2);
+			this.markChanged();
+		}
+		
+		return null;
+	}
 }
